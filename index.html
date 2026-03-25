@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>客户订单管理系统</title>
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEVHcEzz7/v////8/Pz+/v7zX8vlAAAAAXRSTlMAQObYZgAAAFBJREFUeNpiYEABYxQkLFCxgAWGFBYsWIwgZgggC6gKFApUBVRQkLFCxgAWGFBYsWIwgZgggC6gKFApUBVRQkLFCxgAWGFBYsWIwgZgggC6gKFA/4wAAz/AAx3HDDDYAAAAASUVORK5CYII=">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,PingFang SC,Helvetica Neue,sans-serif}
+  body{background:#F8FAFC;color:#1E293B;min-height:100vh}
+  input,button,select{appearance:none;border-radius:12px;font-size:15px}
+  input,select{border:1px solid #E2E8F0;background:#FFFFFF;padding:14px 16px;width:100%;margin-bottom:16px;outline:none;color:#1E293B}
+  input:focus,select:focus{border-color:#4F46E5;box-shadow:0 0 0 3px rgba(79,70,229,0.15)}
+  button{background:#4F46E5;color:white;border:none;padding:14px;font-weight:600;cursor:pointer}
+  button.secondary{background:#F1F5F9;color:#1E293B}
+  button.small{padding:8px 12px;font-size:13px}
+  .page{display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;min-height:100vh}
+  .page.active{display:flex}
+  .card{background:#FFFFFF;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,0.04);padding:32px;width:100%;max-width:420px}
+  .title{font-size:26px;margin-bottom:8px}
+  .desc{color:#64748B;line-height:1.6;margin-bottom:24px}
+  .main{max-width:1000px;margin:0 auto;padding:24px;display:none}
+  .main.active{display:block}
+  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:10px}
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:24px}
+  .stat{background:white;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.03);padding:20px;text-align:center}
+  .stat .num{font-size:22px;font-weight:700;margin-top:4px}
+  .tabs{display:flex;gap:12px;margin-bottom:20px}
+  .tab{padding:10px 18px;background:#F1F5F9;border-radius:12px;cursor:pointer}
+  .tab.active{background:#4F46E5;color:white}
+  .box{background:white;border-radius:18px;box-shadow:0 2px 12px rgba(0,0,0,0.03);padding:24px;margin-bottom:20px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .item{background:#F8FAFC;border-radius:14px;padding:18px;margin-bottom:12px}
+  .item .row{display:flex;justify-content:space-between;margin-bottom:8px}
+  .tag{font-size:12px;padding:4px 8px;border-radius:6px}
+  .tag-wait{background:#FEF3C7;color:#92400E}
+  .tag-deal{background:#DCFCE7;color:#14532D}
+  .tag-lost{background:#FEE2E2;color:#991B1B}
+  .tag-send{background:#DBEAFE;color:#1E3A8A}
+  .tag-nosend{background:#F3F4F6;color:#4B5563}
+  .tag-pay{background:#D1FAE5;color:#065F46}
+  .tag-nopay{background:#FEF2F2;color:#991B1B}
+  .tag-cat{background:#EFF6FF;color:#1E40AF}
+  .btns{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .item button{padding:8px 12px;border-radius:8px;font-size:12px}
+  .btn-danger{background:#EF4444}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center}
+  .qr-img{max-width:140px;border-radius:12px;margin-top:8px}
+  .slider{position:relative;width:100%;height:44px;background:#E2E8F0;border-radius:12px;margin-bottom:16px;overflow:hidden}
+  .slider-bar{position:absolute;left:0;top:0;height:100%;width:0;background:#A5B4FC;border-radius:12px}
+  .slider-btn{position:absolute;left:0;top:0;width:44px;height:44px;background:#4F46E5;color:white;display:flex;align-items:center;justify-content:center;border-radius:12px;cursor:grab}
+  .slider-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#64748B}
+  body.dark{background:#111227;color:#f1f5f9}
+  body.dark .card,body.dark .stat,body.dark .box,body.dark .item{background:#1e1e3a}
+  body.dark input,body.dark select{background:#272747;border-color:#3f3f7a;color:#fff}
+</style>
+</head>
+<body>
+
+<div class="page" id="pageSetPwd">
+  <div style="max-width:420px;width:100%;text-align:center">
+    <h1 class="title">设置登录密码</h1>
+    <p class="desc" style="color:red">≥6位，必须含字母+数字</p>
+    <div class="card">
+      <input type="password" id="newPwd" placeholder="设置密码">
+      <input type="password" id="confirmPwd" placeholder="确认密码">
+      <button onclick="setMyPassword()" style="width:100%">完成设置</button>
+    </div>
+  </div>
+</div>
+
+<div class="page active" id="pageLogin">
+  <div style="max-width:420px;width:100%;text-align:center">
+    <h1 class="title">客户订单管理系统</h1>
+    <p class="desc" style="margin:10px 0 20px 0">一站式管理客户信息、订单进度、收款状态，支持数据导出与备份，简单安全，随时随地高效管理业务。</p>
+    <div class="card">
+      <input type="email" id="email" placeholder="邮箱">
+      <input type="password" id="password" placeholder="密码">
+      <div class="slider" id="slider">
+        <div class="slider-bar" id="sliderBar"></div>
+        <div class="slider-btn" id="sliderBtn">→</div>
+        <div class="slider-text">滑动验证</div>
+      </div>
+      <button onclick="userLogin()" style="width:100%">登录</button>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="pageAuth">
+  <div style="max-width:420px;width:100%;text-align:center">
+    <h1 class="title">验证授权码</h1>
+    <p class="desc">输入授权码解锁完整系统</p>
+    <div class="card">
+      <input type="text" id="authCode" placeholder="授权码">
+      <button onclick="verifyAuth()" style="width:100%">验证进入</button>
+    </div>
+  </div>
+</div>
+
+<div class="main" id="mainSystem">
+  <div class="header">
+    <h2>业务管理中心</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="secondary small" onclick="toggleDark()">暗黑模式</button>
+      <button class="secondary small" onclick="showQrPanel()">收款码</button>
+      <button class="secondary small" onclick="showChangePwd()">改密码</button>
+      <button class="secondary small" onclick="exportAll()">导出Excel</button>
+      <button class="secondary small" onclick="backupData()">备份</button>
+      <button class="secondary small" onclick="restoreData()">恢复</button>
+      <button class="secondary small" onclick="userLogout()">退出</button>
+    </div>
+  </div>
+
+  <div class="mask" id="changePwdPanel">
+    <div class="card">
+      <h3>修改密码</h3>
+      <input type="password" id="oldPwd" placeholder="当前密码">
+      <input type="password" id="newPwd2" placeholder="新密码">
+      <input type="password" id="confirmPwd2" placeholder="确认新密码">
+      <button onclick="saveNewPassword()">保存</button>
+      <button onclick="hidePanel()" style="background:#F1F5F9;color:#1E293B">取消</button>
+    </div>
+  </div>
+
+  <div class="mask" id="qrPanel">
+    <div class="card" style="text-align:center">
+      <h3>收款二维码</h3>
+      <input type="file" id="qrUpload" accept="image/*">
+      <img id="qrPreview" class="qr-img">
+      <button onclick="saveQr()">保存</button>
+      <button onclick="hidePanel()" style="background:#F1F5F9;color:#1E293B">关闭</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div>客户总数</div><div class="num" id="totalCust">0</div></div>
+    <div class="stat"><div>待跟进</div><div class="num" id="waitCust">0</div></div>
+    <div class="stat"><div>已成交</div><div class="num" id="dealCust">0</div></div>
+    <div class="stat"><div>总订单</div><div class="num" id="totalOrder">0</div></div>
+    <div class="stat"><div>总收入</div><div class="num" id="totalIncome">0</div></div>
+    <div class="stat"><div>待收款</div><div class="num" id="unpaid">0</div></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="tab(1)">客户管理</div>
+    <div class="tab" onclick="tab(2)">订单管理</div>
+  </div>
+
+  <div id="tab1">
+    <div class="box">
+      <h3>新增客户</h3>
+      <div class="grid">
+        <input id="cName" placeholder="姓名">
+        <input id="cContact" placeholder="联系方式">
+        <input id="cProduct" placeholder="意向产品">
+        <select id="cCategory">
+          <option>意向客户</option><option>已成交</option><option>公域客户</option><option>私域客户</option>
+        </select>
+        <select id="cStatus">
+          <option value="wait">待跟进</option><option value="deal">已成交</option><option value="lost">已流失</option>
+        </select>
+        <input type="date" id="cNextFollow">
+      </div>
+      <textarea id="cNote" rows="2" placeholder="备注"></textarea>
+      <button onclick="addCust()">保存客户</button>
+    </div>
+    <div class="box">
+      <h3>客户列表</h3>
+      <input oninput="renderCust()" placeholder="搜索">
+      <div id="custList"></div>
+    </div>
+  </div>
+
+  <div id="tab2" style="display:none">
+    <div class="box">
+      <h3>创建订单</h3>
+      <div class="grid">
+        <input id="oName" placeholder="客户姓名">
+        <input id="oItem" placeholder="产品名称">
+        <input id="oNum" placeholder="数量" type="number">
+        <input id="oPrice" placeholder="金额" type="number">
+        <select id="oShip"><option value="nosend">未发货</option><option value="send">已发货</option></select>
+        <select id="oPay"><option value="nopay">未收款</option><option value="pay">已收款</option></select>
+      </div>
+      <textarea id="oNote" rows="2" placeholder="备注"></textarea>
+      <button onclick="addOrder()">创建订单</button>
+    </div>
+    <div class="box">
+      <h3>订单列表</h3>
+      <input oninput="renderOrder()" placeholder="搜索">
+      <div id="orderList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const AUTH_CODES = [
+"AUTH2026001","AUTH2026002","AUTH2026003","AUTH2026004","AUTH2026005","AUTH2026006","AUTH2026007","AUTH2026008","AUTH2026009","AUTH2026010",
+"AUTH2026011","AUTH2026012","AUTH2026013","AUTH2026014","AUTH2026015","AUTH2026016","AUTH2026017","AUTH2026018","AUTH2026019","AUTH2026020",
+"AUTH2026021","AUTH2026022","AUTH2026023","AUTH2026024","AUTH2026025","AUTH2026026","AUTH2026027","AUTH2026028","AUTH2026029","AUTH2026030",
+"AUTH2026031","AUTH2026032","AUTH2026033","AUTH2026034","AUTH2026035","AUTH2026036","AUTH2026037","AUTH2026038","AUTH2026039","AUTH2026040",
+"AUTH2026041","AUTH2026042","AUTH2026043","AUTH2026044","AUTH2026045","AUTH2026046","AUTH2026047","AUTH2026048","AUTH2026049","AUTH2026050",
+"AUTH2026051","AUTH2026052","AUTH2026053","AUTH2026054","AUTH2026055","AUTH2026056","AUTH2026057","AUTH2026058","AUTH2026059","AUTH2026060",
+"AUTH2026061","AUTH2026062","AUTH2026063","AUTH2026064","AUTH2026065","AUTH2026066","AUTH2026067","AUTH2026068","AUTH2026069","AUTH2026070",
+"AUTH2026071","AUTH2026072","AUTH2026073","AUTH2026074","AUTH2026075","AUTH2026076","AUTH2026077","AUTH2026078","AUTH2026079","AUTH2026080",
+"AUTH2026081","AUTH2026082","AUTH2026083","AUTH2026084","AUTH2026085","AUTH2026086","AUTH2026087","AUTH2026088","AUTH2026089","AUTH2026090",
+"AUTH2026091","AUTH2026092","AUTH2026093","AUTH2026094","AUTH2026095","AUTH2026096","AUTH2026097","AUTH2026098","AUTH2026099","AUTH2026100",
+"AUTH2026101","AUTH2026102","AUTH2026103","AUTH2026104","AUTH2026105","AUTH2026106","AUTH2026107","AUTH2026108","AUTH2026109","AUTH2026110",
+"AUTH2026111","AUTH2026112","AUTH2026113","AUTH2026114","AUTH2026115","AUTH2026116","AUTH2026117","AUTH2026118","AUTH2026119","AUTH2026120",
+"AUTH2026121","AUTH2026122","AUTH2026123","AUTH2026124","AUTH2026125","AUTH2026126","AUTH2026127","AUTH2026128","AUTH2026129","AUTH2026130",
+"AUTH2026131","AUTH2026132","AUTH2026133","AUTH2026134","AUTH2026135","AUTH2026136","AUTH2026137","AUTH2026138","AUTH2026139","AUTH2026140",
+"AUTH2026141","AUTH2026142","AUTH2026143","AUTH2026144","AUTH2026145","AUTH2026146","AUTH2026147","AUTH2026148","AUTH2026149","AUTH2026150",
+"AUTH2026151","AUTH2026152","AUTH2026153","AUTH2026154","AUTH2026155","AUTH2026156","AUTH2026157","AUTH2026158","AUTH2026159","AUTH2026160",
+"AUTH2026161","AUTH2026162","AUTH2026163","AUTH2026164","AUTH2026165","AUTH2026166","AUTH2026167","AUTH2026168","AUTH2026169","AUTH2026170",
+"AUTH2026171","AUTH2026172","AUTH2026173","AUTH2026174","AUTH2026175","AUTH2026176","AUTH2026177","AUTH2026178","AUTH2026179","AUTH2026180",
+"AUTH2026181","AUTH2026182","AUTH2026183","AUTH2026184","AUTH2026185","AUTH2026186","AUTH2026187","AUTH2026188","AUTH2026189","AUTH2026190",
+"AUTH2026191","AUTH2026192","AUTH2026193","AUTH2026194","AUTH2026195","AUTH2026196","AUTH2026197","AUTH2026198","AUTH2026199","AUTH2026200"
+];
+
+let sliderPassed = false;
+
+function isValidEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
+function checkPasswordStrength(p){return p.length>=6&&/[a-zA-Z]/.test(p)&&/[0-9]/.test(p)}
+
+window.addEventListener("load",()=>{
+  const s=document.getElementById("slider"),b=document.getElementById("sliderBtn"),
+  bar=document.getElementById("sliderBar"),t=document.querySelector(".slider-text");
+  let d=0;
+  b.addEventListener("mousedown",()=>d=1);
+  document.addEventListener("mouseup",()=>d=0);
+  document.addEventListener("mousemove",e=>{
+    if(!d)return;
+    let r=s.getBoundingClientRect(),x=e.clientX-r.left;
+    x=Math.max(0,Math.min(x,r.width));
+    b.style.left=x+"px";bar.style.width=x+"px";
+    if(x>=r.width-44){sliderPassed=1;t.textContent="验证成功";t.style.color="#16a34a";b.style.background="#16a34a"}
+  })
+})
+
+function isPwdSet(){return!!localStorage.getItem("pwdHash")}
+function setMyPassword(){
+  const a=document.getElementById("newPwd").value,b=document.getElementById("confirmPwd").value;
+  if(a!==b||!checkPasswordStrength(a))return alert("密码必须≥6位，含字母+数字");
+  localStorage.setItem("pwdHash",btoa(a));alert("设置成功");show("pageLogin")
+}
+function checkPwd(v){try{return atob(localStorage.getItem("pwdHash"))===v}catch(e){return!1}}
+function saveNewPassword(){
+  const o=document.getElementById("oldPwd").value,n=document.getElementById("newPwd2").value,c=document.getElementById("confirmPwd2").value;
+  if(!checkPwd(o)||n!==c||!checkPasswordStrength(n))return alert("密码格式错误");
+  localStorage.setItem("pwdHash",btoa(n));alert("修改成功");hidePanel()
+}
+
+function showQrPanel(){document.getElementById("qrPanel").style.display="flex";
+const s=localStorage.getItem("qrCode");s&&(document.getElementById("qrPreview").src=s)}
+function saveQr(){const f=document.getElementById("qrUpload").files[0];if(!f)return;const r=new FileReader;
+r.onload=e=>{localStorage.setItem("qrCode",e.target.result);document.getElementById("qrPreview").src=e.target.result;alert("保存成功")};
+r.readAsDataURL(f)}
+function getQr(){return localStorage.getItem("qrCode")||""}
+
+function userLogin(){
+  const e=document.getElementById("email").value.trim(),p=document.getElementById("password").value.trim();
+  if(!isValidEmail(e)||!p||!sliderPassed||!checkPwd(p))return alert("信息错误或未验证");
+  localStorage.setItem("token","ok");show("pageAuth")
+}
+function verifyAuth(){const c=document.getElementById("authCode").value.trim();
+AUTH_CODES.includes(c)?(localStorage.setItem("auth","ok"),enter()):alert("无效授权码")}
+function userLogout(){localStorage.clear();location.reload()}
+
+function show(i){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(i).classList.add("active")}
+function tab(i){document.querySelectorAll(".tab").forEach((t,j)=>t.classList.toggle("active",j+1===i));
+document.getElementById("tab1").style.display=i===1?"block":"none";
+document.getElementById("tab2").style.display=i===2?"block":"none"}
+function enter(){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById("mainSystem").classList.add("active");renderAll()}
+function showChangePwd(){document.getElementById("changePwdPanel").style.display="flex"}
+function hidePanel(){document.querySelectorAll(".mask").forEach(m=>m.style.display="none")}
+function toggleDark(){document.body.classList.toggle("dark")}
+
+function C(){return JSON.parse(localStorage.getItem("cust")||"[]")}
+function O(){return JSON.parse(localStorage.getItem("order")||"[]")}
+function setC(d){localStorage.setItem("cust",JSON.stringify(d))}
+function setO(d){localStorage.setItem("order",JSON.stringify(d))}
+
+function addCust(){
+  const n=document.getElementById("cName").value.trim(),t=document.getElementById("cContact").value.trim();
+  if(!n||!t)return alert("姓名和联系方式不能为空");const l=C();l.unshift({n,t,p:document.getElementById("cProduct").value,
+  cat:document.getElementById("cCategory").value,s:document.getElementById("cStatus").value,
+  next:document.getElementById("cNextFollow").value,note:document.getElementById("cNote").value});
+  setC(l);renderCust();document.getElementById("cName").value="";document.getElementById("cContact").value=""}
+function renderCust(){
+  const l=C(),kw=document.querySelector("#custList+input").value.toLowerCase(),
+  f=l.filter(i=>i.n.toLowerCase().includes(kw)||i.t.toLowerCase().includes(kw)),el=document.getElementById("custList");
+  el.innerHTML="";const q=getQr();f.forEach((it,i)=>{
+  const tc=it.s==="wait"?"tag-wait":it.s==="deal"?"tag-deal":"tag-lost",
+  tt=it.s==="wait"?"待跟进":it.s==="deal"?"已成交":"已流失";
+  el.innerHTML+=`<div class="item"><div class="row"><div>${it.n}</div><span class="tag ${tc}">${tt}</span></div>
+  <p>📞 ${it.t}</p><p>🛒 ${it.p||"-"}</p><p><span class="tag tag-cat">${it.cat}</span></p>
+  <p>⏰ ${it.next||"无"}</p><p>📝 ${it.note||"-"}</p>${q?`<img src="${q}" class="qr-img">`:""}
+  <div class="btns"><button class="btn-danger" onclick="delC(${i})">删除</button></div></div>`});stat()}
+function delC(i){if(!confirm("确定删除该客户？"))return;const d=C();d.splice(i,1);setC(d);renderCust()}
+
+function addOrder(){
+  const n=document.getElementById("oName").value.trim(),it=document.getElementById("oItem").value.trim();
+  if(!n||!it)return alert("客户姓名和产品名称不能为空");const l=O();l.unshift({n,it,num:document.getElementById("oNum").value,
+  price:document.getElementById("oPrice").value,ship:document.getElementById("oShip").value,
+  pay:document.getElementById("oPay").value,note:document.getElementById("oNote").value});
+  setO(l);renderOrder();document.getElementById("oName").value="";document.getElementById("oItem").value=""}
+function renderOrder(){
+  const l=O(),kw=document.querySelector("#orderList+input").value.toLowerCase(),
+  f=l.filter(i=>i.n.toLowerCase().includes(kw)||i.it.toLowerCase().includes(kw)),el=document.getElementById("orderList");
+  el.innerHTML="";f.forEach((it,i)=>{
+  const sc=it.ship==="nosend"?"tag-nosend":"tag-send",st=it.ship==="nosend"?"未发货":"已发货",
+  pc=it.pay==="nopay"?"tag-nopay":"tag-pay",pt=it.pay==="nopay"?"未收款":"已收款";
+  el.innerHTML+=`<div class="item"><div class="row"><div>${it.n}</div>
+  <div><span class="tag ${sc}">${st}</span> <span class="tag ${pc}">${pt}</span></div></div>
+  <p>📦 ${it.it}</p><p>🧮 ${it.num||1}件 ¥${it.price||0}</p>
+  <div class="btns"><button onclick="toggleShip(${i})">发货</button>
+  <button onclick="togglePay(${i})">收款</button>
+  <button class="btn-danger" onclick="delO(${i})">删除</button></div></div>`});stat()}
+function toggleShip(i){const d=O();d[i].ship=d[i].ship==="nosend"?"send":"nosend";setO(d);renderOrder()}
+function togglePay(i){const d=O();d[i].pay=d[i].pay==="nopay"?"pay":"nopay";setO(d);renderOrder()}
+function delO(i){if(!confirm("确定删除该订单？"))return;const d=O();d.splice(i,1);setO(d);renderOrder()}
+
+function stat(){
+  const c=C(),o=O();
+  document.getElementById("totalCust").innerText=c.length;
+  document.getElementById("waitCust").innerText=c.filter(x=>x.s==="wait").length;
+  document.getElementById("dealCust").innerText=c.filter(x=>x.s==="deal").length;
+  document.getElementById("totalOrder").innerText=o.length;
+  const t=o.reduce((s,i)=>s+Number(i.price||0),0),u=o.filter(i=>i.pay==="nopay").reduce((s,i)=>s+Number(i.price||0),0);
+  document.getElementById("totalIncome").innerText=t;
+  document.getElementById("unpaid").innerText=u
+}
+
+function exportAll(){
+  const csv="data:text/csv;charset=utf-8,客户列表\n姓名,联系方式,分类,状态,产品,下次跟进,备注\n"+
+  C().map(i=>`${i.n},${i.t},${i.cat},${i.s},${i.p},${i.next},${i.note}`).join("\n")+
+  "\n\n订单列表\n客户姓名,产品名称,数量,金额,发货状态,收款状态,备注\n"+
+  O().map(i=>`${i.n},${i.it},${i.num},${i.price},${i.ship},${i.pay},${i.note}`).join("\n");
+  const a=document.createElement("a");a.href=encodeURI(csv);a.download="业务数据.csv";a.click()
+}
+function backupData(){
+  const d=JSON.stringify({cust:C(),order:O(),qr:getQr()}),
+  a=document.createElement("a");a.href=URL.createObjectURL(new Blob([d]));a.download="系统备份.json";a.click()
+}
+function restoreData(){
+  const i=document.createElement("input");i.type="file";i.accept=".json";
+  i.onchange=e=>{const r=new FileReader();r.onload=e=>{
+  const d=JSON.parse(e.target.result);setC(d.cust||[]);setO(d.order||[]);
+  d.qr&&localStorage.setItem("qrCode",d.qr);alert("恢复成功");renderAll()};r.readAsText(e.target.files[0])};i.click()
+}
+
+function renderAll(){renderCust();renderOrder();stat()}
+window.onload=()=>{!isPwdSet()?show("pageSetPwd"):
+localStorage.getItem("token")&&localStorage.getItem("auth")?enter():
+localStorage.getItem("token")?show("pageAuth"):show("pageLogin")}
+</script>
+</body>
+</html>
